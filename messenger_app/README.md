@@ -17,36 +17,55 @@ A desktop messaging application built with Python, PyQt6, and PostgreSQL.
 messenger_app/
 ├── app/                          # Main application package
 │   ├── __init__.py
-│   ├── main.py                   # Application entry point
-│   ├── config.py                 # Configuration management
-│   ├── database/                 # Database layer
-│   │   ├── __init__.py
-│   │   ├── connection.py         # SQLAlchemy connection management
-│   │   ├── init_db.py            # Schema initialization & seeding
-│   │   └── models.py             # SQLAlchemy ORM models
+│   ├── main.py                   # Application entry point (Qt launcher)
+│   ├── config.py                 # Configuration (env vars, DB, auth settings)
+│   ├── database/                 # Database layer (SQLAlchemy)
+│   │   ├── __init__.py           # Exports: connection, models, init functions
+│   │   ├── connection.py         # Engine, sessions, connection pooling
+│   │   ├── init_db.py            # create_tables(), initialize_database(), seed_test_data()
+│   │   └── models.py             # ORM models: User, Group, Message, Bot, etc.
 │   ├── auth/                     # Authentication & Authorization
 │   │   ├── __init__.py
-│   │   ├── authentication.py     # Login, register, JWT tokens
-│   │   └── authorization.py      # RBAC, permissions, decorators
-│   ├── models/                   # Domain models (dataclasses)
+│   │   ├── authentication.py     # register(), login(), generate_token()
+│   │   └── authorization.py      # has_permission(), require_permission(), roles
+│   ├── models/                   # Domain models (clean dataclasses)
 │   │   ├── __init__.py
-│   │   ├── user.py
-│   │   ├── message.py
-│   │   ├── group.py
-│   │   └── bot.py
+│   │   ├── user.py               # UserModel, UserProfileModel
+│   │   ├── message.py            # DirectMessageModel, GroupMessageModel
+│   │   ├── group.py              # GroupModel, GroupMemberModel
+│   │   └── bot.py                # BotModel, BotFeatureModel
 │   ├── services/                 # Business logic layer
 │   │   ├── __init__.py
-│   │   ├── user_service.py
-│   │   ├── message_service.py
-│   │   ├── group_service.py
-│   │   └── bot_service.py
-│   └── ui/                       # PyQt6 UI components (TODO)
+│   │   ├── user_service.py       # User lookup, profile updates
+│   │   ├── message_service.py    # Send/receive DMs and group messages
+│   │   ├── group_service.py      # Group CRUD, membership management
+│   │   └── bot_service.py        # Bot creation, feature configuration
+│   └── ui/                       # PyQt6 UI components (TODO: not implemented)
 │       └── __init__.py
-├── tests/                        # Test files
-├── .env.example                  # Environment variables template
-├── requirements.txt              # Python dependencies
-└── README.md
+├── tests/                        # Test files (add your tests here)
+├── uploads/                      # Uploaded files (profile photos, attachments)
+├── .env                          # Your local config (git-ignored)
+├── .env.example                  # Template for environment variables
+├── requirements.txt              # pip install -r requirements.txt
+└── README.md                     # This file
 ```
+
+### Module Navigation
+
+| Import Path | Purpose |
+|-------------|---------|
+| `app.config` | Get/set configuration, env vars |
+| `app.database` | DB connection, ORM models, schema init |
+| `app.auth` | AuthenticationService, AuthorizationService |
+| `app.services` | UserService, MessageService, GroupService, BotService |
+| `app.models` | Domain dataclasses (UserModel, etc.) |
+
+### Key Entry Points
+
+- **App start:** `python -m app.main`
+- **DB init:** `from app.database import initialize_database; initialize_database()`
+- **Register user:** `from app.auth import AuthenticationService; AuthenticationService.register(...)`
+- **Send message:** `from app.services import MessageService; MessageService.send_direct_message(...)`
 
 ## Requirements
 
@@ -57,16 +76,27 @@ messenger_app/
 
 ## Installation
 
+### Prerequisites
+
+- Python 3.10 or higher
+- PostgreSQL 12 or higher (must be running)
+- pip (Python package manager)
+
+### Setup Steps
+
 1. **Clone the repository:**
    ```bash
    git clone <repository-url>
    cd messenger_app
    ```
 
-2. **Create a virtual environment:**
+2. **Create and activate a virtual environment:**
    ```bash
    python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   # On Linux/macOS:
+   source venv/bin/activate
+   # On Windows:
+   venv\Scripts\activate
    ```
 
 3. **Install dependencies:**
@@ -74,22 +104,62 @@ messenger_app/
    pip install -r requirements.txt
    ```
 
-4. **Configure database:**
+4. **Configure database connection:**
+   
+   Copy the example environment file and edit it with your PostgreSQL credentials:
    ```bash
    cp .env.example .env
-   # Edit .env with your database credentials
+   ```
+   
+   Then edit `.env` and set:
+   ```
+   DB_HOST=localhost
+   DB_PORT=5432
+   DB_NAME=messenger_db
+   DB_USER=postgres
+   DB_PASSWORD=your_secure_password
+   SECRET_KEY=generate-a-secure-random-string
    ```
 
-5. **Initialize database:**
-   ```python
-   from app.database import initialize_database
-   initialize_database()
+5. **Create the PostgreSQL database:**
+   
+   Connect to PostgreSQL and create the database:
+   ```sql
+   CREATE DATABASE messenger_db;
    ```
+   
+   (Or use your preferred PostgreSQL client/tool.)
 
-6. **Run the application:**
+6. **Initialize the database schema:**
+   
+   Run this Python command to create all tables and default data:
+   ```bash
+   python -c "from app.database import initialize_database; initialize_database()"
+   ```
+   
+   This will:
+   - Create all tables (users, groups, messages, bots, etc.)
+   - Create default roles (admin, moderator, user, guest)
+   - Create default permissions
+   - Create default bot features
+
+7. **Run the application:**
    ```bash
    python -m app.main
    ```
+   
+   > **Note:** The UI layer is not yet implemented. Currently this will initialize the app, verify database connectivity, and print a readiness summary.
+
+### Quick Start (Development)
+
+```bash
+cd messenger_app
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env  # Edit .env with your DB credentials
+python -c "from app.database import initialize_database; initialize_database()"
+python -m app.main
+```
 
 ## Database Schema
 

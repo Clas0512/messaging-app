@@ -11,6 +11,7 @@ from .connection import (
     get_session_factory,
     close_database,
     init_database,
+    check_database_exists,
 )
 from .init_db import initialize_database, create_tables, drop_tables
 from .models import (
@@ -30,6 +31,7 @@ from .models import (
     Bot,
     BotFeature,
     BotConfig,
+    Feature,
 )
 
 __all__ = [
@@ -39,6 +41,7 @@ __all__ = [
     "get_session_factory",
     "close_database",
     "init_database",
+    "check_database_exists",
     # Init
     "initialize_database",
     "create_tables",
@@ -60,4 +63,5 @@ __all__ = [
     "Bot",
     "BotFeature",
     "BotConfig",
+    "Feature",
 ]
