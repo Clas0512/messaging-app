@@ -78,6 +78,14 @@ class BotType(enum.Enum):
     CUSTOM = "custom"
 
 
+class FileType(enum.Enum):
+    """Types of uploaded files."""
+    PROFILE_PHOTO = "profile_photo"
+    AVATAR = "avatar"
+    MESSAGE_ATTACHMENT = "message_attachment"
+    OTHER = "other"
+
+
 # ============================================================================
 # User Models
 # ============================================================================
@@ -501,3 +509,52 @@ class BotFeature(Base):
     config = Column(Text, nullable=True)  # JSON specific to this bot's use of feature
     
     added_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============================================================================
+# File Storage Model
+# ============================================================================
+
+class File(Base):
+    """
+    File metadata for uploaded files.
+    
+    This table tracks all uploaded files (profile photos, message attachments, etc.)
+    for proper management, deduplication, and cleanup.
+    
+    The actual file content is stored on disk (see uploads_dir in config).
+    This table stores metadata and the path to the file.
+    """
+    __tablename__ = 'files'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    
+    # File identification
+    original_filename = Column(String(255), nullable=False)  # What user uploaded
+    stored_path = Column(String(500), nullable=False, unique=True)  # Path on disk
+    
+    # File metadata
+    file_type = Column(Enum(FileType), nullable=False, default=FileType.OTHER)
+    mime_type = Column(String(100), nullable=True)  # e.g., "image/jpeg"
+    size_bytes = Column(Integer, nullable=True)     # File size in bytes
+    
+    # Ownership
+    uploaded_by = Column(Integer, ForeignKey('users.id'), nullable=True)
+    
+    # Status
+    is_deleted = Column(Boolean, default=False)  # Soft delete for cleanup
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Relationships
+    uploader = relationship("User", foreign_keys=[uploaded_by])
+    
+    __table_args__ = (
+        Index('idx_files_type', 'file_type'),
+        Index('idx_files_uploader', 'uploaded_by'),
+        Index('idx_files_created', 'created_at'),
+    )
+    
+    def __repr__(self):
+        return f"<File(id={self.id}, type={self.file_type.value}, path='{self.stored_path}')>"

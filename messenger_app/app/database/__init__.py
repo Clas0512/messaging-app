@@ -32,6 +32,8 @@ from .models import (
     BotFeature,
     BotConfig,
     Feature,
+    File,
+    FileType,
 )
 
 __all__ = [
@@ -64,4 +66,6 @@ __all__ = [
     "BotFeature",
     "BotConfig",
     "Feature",
+    "File",
+    "FileType",
 ]
